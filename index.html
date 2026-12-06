@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CPU Scheduling Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">OS</span>
+          <div>
+            <h1>CPU Scheduling Simulator</h1>
+            <p class="subtitle">
+              Interactive Operating Systems visualizer for FCFS, SJF, Priority, and Round Robin
+            </p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="loadSampleBtn" class="btn btn-secondary">
+            Load Sample Data
+          </button>
+          <button type="button" id="resetBtn" class="btn btn-outline">
+            Reset
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-grid">
+      <!-- Left Column: Controls, Add Process Form, and Process List -->
+      <section class="left-column" aria-label="Simulation Controls and Processes">
+        <!-- Algorithm Configuration Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Scheduling Algorithm</h2>
+          </div>
+
+          <div class="form-group">
+            <label for="algorithmSelect">Select Algorithm</label>
+            <select id="algorithmSelect" class="form-control">
+              <option value="FCFS">First Come First Serve (FCFS)</option>
+              <option value="SJF">Shortest Job First (Non-preemptive SJF)</option>
+              <option value="PRIORITY">Priority Scheduling (Non-preemptive)</option>
+              <option value="RR">Round Robin (RR)</option>
+            </select>
+          </div>
+
+          <!-- Time Quantum field (only active for Round Robin) -->
+          <div class="form-group" id="quantumGroup">
+            <label for="timeQuantumInput">
+              Time Quantum <span class="hint">(Round Robin only, &ge; 1)</span>
+            </label>
+            <input
+              type="number"
+              id="timeQuantumInput"
+              class="form-control"
+              min="1"
+              step="1"
+              value="2"
+              placeholder="e.g. 2"
+            />
+          </div>
+
+          <!-- Priority & Tie-breaking convention callout -->
+          <div class="info-callout">
+            <strong>Conventions:</strong>
+            <span>Lower priority number = Higher priority (e.g., 1 beats 3).</span>
+            <span>Ties break by earlier arrival time, then table order.</span>
+          </div>
+
+          <div id="simulationError" class="error-banner" role="alert" hidden></div>
+
+          <button type="button" id="runSimulationBtn" class="btn btn-primary btn-block">
+            Run Simulation
+          </button>
+        </div>
+
+        <!-- Add Process Form Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Add Process</h2>
+          </div>
+
+          <form id="processForm" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="processIdInput">Process ID</label>
+                <input
+                  type="text"
+                  id="processIdInput"
+                  class="form-control"
+                  maxlength="10"
+                  placeholder="e.g. P6"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="arrivalTimeInput">Arrival Time</label>
+                <input
+                  type="number"
+                  id="arrivalTimeInput"
+                  class="form-control"
+                  min="0"
+                  step="1"
+                  value="0"
+                  placeholder="e.g. 0"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="burstTimeInput">Burst Time</label>
+                <input
+                  type="number"
+                  id="burstTimeInput"
+                  class="form-control"
+                  min="1"
+                  step="1"
+                  value="4"
+                  placeholder="e.g. 4"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="priorityInput">
+                  Priority <span class="hint">(0+ ; lower = higher)</span>
+                </label>
+                <input
+                  type="number"
+                  id="priorityInput"
+                  class="form-control"
+                  min="0"
+                  step="1"
+                  value="1"
+                  placeholder="e.g. 1"
+                  required
+                />
+              </div>
+            </div>
+
+            <div id="formError" class="error-banner" role="alert" hidden></div>
+
+            <button type="submit" class="btn btn-secondary btn-block">
+              + Add Process
+            </button>
+          </form>
+        </div>
+
+        <!-- Process Input Table Card -->
+        <div class="card">
+          <div class="card-header card-header-split">
+            <h2>3. Process Queue (<span id="processCount">0</span>)</h2>
+            <button type="button" id="clearAllBtn" class="btn btn-text-danger">
+              Clear All
+            </button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="inputTable">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>Arrival</th>
+                  <th>Burst</th>
+                  <th>Priority</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="processTableBody">
+                <!-- Populated dynamically by script.js -->
+              </tbody>
+            </table>
+          </div>
+          <p id="emptyProcessMsg" class="empty-state" hidden>
+            No processes added yet. Add a process above or click <strong>Load Sample Data</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Right Column: Algorithm Explanation, Gantt Chart, Metrics & Results -->
+      <section class="right-column" aria-label="Simulation Results and Explanation">
+        <!-- Algorithm Explanation Card -->
+        <div class="card explanation-card">
+          <div class="card-header card-header-split">
+            <h2 id="explanationTitle">First Come First Serve (FCFS)</h2>
+            <span class="tag" id="explanationTag">Non-preemptive</span>
+          </div>
+          <p id="explanationSummary" class="explanation-text"></p>
+          <div class="explanation-details">
+            <div>
+              <strong>How it works:</strong>
+              <p id="explanationHow"></p>
+            </div>
+            <div>
+              <strong>Tie-breaking rule:</strong>
+              <p id="explanationTie"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gantt Chart Card -->
+        <div class="card">
+          <div class="card-header card-header-split">
+            <h2>Gantt Chart</h2>
+            <span class="legend-inline">
+              <span class="legend-chip idle-chip">IDLE</span> CPU waiting for next process
+            </span>
+          </div>
+
+          <div id="ganttEmptyState" class="empty-state">
+            Click <strong>Run Simulation</strong> to generate the Gantt chart.
+          </div>
+
+          <div id="ganttContainer" class="gantt-container" hidden>
+            <div id="ganttTrack" class="gantt-track" role="img" aria-label="CPU Scheduling Gantt Chart"></div>
+            <div class="gantt-sequence">
+              <strong>Execution Order:</strong>
+              <span id="executionOrderText"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Metrics Card -->
+        <div class="metrics-grid" id="metricsSummary" aria-label="Average Scheduling Metrics">
+          <div class="metric-card">
+            <span class="metric-label">Avg Waiting Time</span>
+            <span class="metric-value" id="avgWaitingValue">--</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Turnaround Time</span>
+            <span class="metric-value" id="avgTurnaroundValue">--</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg Response Time</span>
+            <span class="metric-value" id="avgResponseValue">--</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">CPU Utilization</span>
+            <span class="metric-value" id="cpuUtilValue">--</span>
+          </div>
+        </div>
+
+        <!-- Detailed Results Table Card -->
+        <div class="card">
+          <div class="card-header card-header-split">
+            <h2>Process Metrics Table</h2>
+            <span class="hint" id="totalTimeBadge"></span>
+          </div>
+
+          <div id="resultsEmptyState" class="empty-state">
+            Run a simulation to inspect Completion, Turnaround, Waiting, and Response times.
+          </div>
+
+          <div class="table-wrapper" id="resultsTableWrapper" hidden>
+            <table class="data-table" id="resultsTable">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>AT</th>
+                  <th>BT</th>
+                  <th>Priority</th>
+                  <th>Completion (CT)</th>
+                  <th>Turnaround (TAT)</th>
+                  <th>Waiting (WT)</th>
+                  <th>Response (RT)</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody">
+                <!-- Populated dynamically by script.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="formula-bar">
+            <span><strong>TAT</strong> = CT &minus; AT</span>
+            <span><strong>WT</strong> = TAT &minus; BT</span>
+            <span><strong>RT</strong> = First Start &minus; AT</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>
+        CPU Scheduling Simulator &bull; Built with HTML, CSS &amp; Vanilla JavaScript
+      </p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
